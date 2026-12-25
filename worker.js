@@ -10,27 +10,38 @@ export default {
     try {
       const { message, childName, lesson, tts } = await request.json();
 
-      if (tts && env.HF_TOKEN) {
-        const clean = String(tts).replace(/[*#_`~👵🏻🎙🔊]/g, "").slice(0, 350);
-        const hfUrl = "https://router." + "huggingface.co/hf-inference/models/facebook/mms-tts-rus";
-        const hfRes = await fetch(hfUrl, {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + env.HF_TOKEN,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ inputs: clean })
-        });
-        if (hfRes.ok) {
-          const buf = await hfRes.arrayBuffer();
-          const bytes = new Uint8Array(buf);
-          let bin = "";
-          for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-          return new Response(JSON.stringify({ audio: btoa(bin) }), {
-            headers: { ...cors, "Content-Type": "application/json" }
+      if (tts) {
+        const clean = String(tts).replace(/[*#_`~👵🏻🎙🔊]/g, "").slice(0, 320);
+        const refUrl = "https://mrtvhtn." + "github.io/sanbaant/eej_hello.wav";
+        const spaceUrl = "https://coqui-" + "xtts.hf.space/call/predict";
+        try {
+          const callRes = await fetch(spaceUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(env.HF_TOKEN ? { "Authorization": "Bearer " + env.HF_TOKEN } : {})
+            },
+            body: JSON.stringify({
+              data: [clean, "ru", { path: refUrl }, null, false, false, false, false]
+            })
           });
-        }
-        return new Response(JSON.stringify({ audio: "" }), { headers: { ...cors, "Content-Type": "application/json" } });
+          if (callRes.ok) {
+            const { event_id } = await callRes.json();
+            if (event_id) {
+              const streamRes = await fetch(spaceUrl + "/" + event_id);
+              const txt = await streamRes.text();
+              const match = txt.match(/"url"\s*:\s*"([^"]+)"/);
+              if (match && match[1]) {
+                return new Response(JSON.stringify({ audioUrl: match[1] }), {
+                  headers: { ...cors, "Content-Type": "application/json" }
+                });
+              }
+            }
+          }
+        } catch (err) {}
+        return new Response(JSON.stringify({ audioUrl: "" }), {
+          headers: { ...cors, "Content-Type": "application/json" }
+        });
       }
 
       const who = childName
