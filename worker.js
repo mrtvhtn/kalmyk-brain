@@ -12,10 +12,11 @@ export default {
 
       if (tts && env.HF_TOKEN) {
         const clean = String(tts).replace(/[*#_`~👵🏻🎙🔊]/g, "").slice(0, 350);
-        const hfRes = await fetch("https://huggingface.co", {
+        const hfUrl = "https://huggingface.co" + "hf-inference/models/facebook/mms-tts-rus";
+        const hfRes = await fetch(hfUrl, {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${env.HF_TOKEN}`,
+            "Authorization": "Bearer " + env.HF_TOKEN,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({ inputs: clean })
